@@ -100,3 +100,89 @@ The Hubspot API's search feature is kind of confusing, here is an example of the
     </article>
 {% endfor %}
 ```
+
+
+
+## Pagination
+Pagination has to be done manually (for now).
+
+```twig
+
+{% set blogId = "123123123123" %}
+{% set perPage = 6 %}
+{% set searchTerm = craft.app.request.getParam("q", null) %}
+{% set currentPage = craft.app.request.getParam("page", 1) %}
+{% set offset = ((currentPage -1) * perPage) %}
+
+
+{% set totalPosts = craft.hubspot.totalBlogPosts(blogId, {
+    state: "PUBLISHED",
+    name__icontains: searchTerm
+}) %}
+{% set totalPages = ceil(totalPosts / perPage) %}
+{% set blogPosts = craft.hubspot.blogPosts(blogId, {
+    state: "PUBLISHED",
+    limit: perPage,
+    offset: currentPage == 1 ? 0 : offset,
+    name__icontains: searchTerm
+}) %}
+
+
+<form method="get">
+    <div class="input-group input-group-secondary">
+        <input type="text" class="form-control" name="q" placeholder="Search?" value="{{ searchTerm }}">
+        <div class="input-group-append">
+            <button class="btn btn-search" type="button">search</button>
+        </div>
+    </div>
+</form>
+
+<div class="container">
+    <div class="row">
+        {% if blogPosts %}
+            {# Show the list of blog posts that match the query #}
+            {% for post in blogPosts %}
+            <article>
+                <h5>
+                    <a href="{{ post.published_url }}">
+                        {{ post.html_title }}
+                    </a>
+                </h5>
+                {{ post.post_summary | striptags }}
+            </article>
+            {% endfor %}
+        {% else %}
+            {# If there are no matches #}
+            <h3>No posts found matching your query</h3>
+        {% endif %}
+    </div>
+
+    {% if totalPages %}
+        {# Bootstrap 4 example of pagination links #}
+        <ul class="pagination">
+            <li class="page-item {% if currentPage - 1 <= 0 %}disabled{% endif %}">
+                <a class="page-link" href="/news?page={{ currentPage - 1 }}">
+                    Previous
+                </a>
+            </li>
+
+
+            {% for page in range(1, totalPages) %}
+                <li class="page-item {{ currentPage == page ? "active" : "" }}">
+                    <a class="page-link" href="/news?page={{ page }}">
+                        {{ page }}
+                    </a>
+                </li>
+            {% endfor %}
+
+
+            <li class="page-item {% if currentPage + 1 >= totalPages %}disabled{% endif %}">
+                <a class="page-link" href="/news?page={{ currentPage + 1 }}">
+                    Next
+                </a>
+            </li>
+        </ul>
+    {% endif %}
+</div>
+
+```
